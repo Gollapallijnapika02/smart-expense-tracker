@@ -1,0 +1,64 @@
+let transactions = JSON.parse(localStorage.getItem("transactions")) || [];
+
+const list = document.getElementById("list");
+const balanceEl = document.getElementById("balance");
+
+function updateUI() {
+  list.innerHTML = "";
+  let balance = 0;
+
+  transactions.forEach((t, index) => {
+    const li = document.createElement("li");
+    li.classList.add(t.type);
+    li.innerHTML = `
+      ${t.desc} - ₹${t.amount}
+      <button onclick="deleteTransaction(${index})">X</button>
+    `;
+    list.appendChild(li);
+
+    balance += t.type === "income" ? t.amount : -t.amount;
+  });
+
+  balanceEl.textContent = balance;
+  localStorage.setItem("transactions", JSON.stringify(transactions));
+  updateChart();
+}
+
+function addTransaction() {
+  const desc = document.getElementById("desc").value;
+  const amount = parseFloat(document.getElementById("amount").value);
+  const type = document.getElementById("type").value;
+
+  if (!desc || !amount) return alert("Please fill all fields");
+
+  transactions.push({ desc, amount, type });
+  updateUI();
+}
+
+function deleteTransaction(index) {
+  transactions.splice(index, 1);
+  updateUI();
+}
+
+function updateChart() {
+  const income = transactions
+    .filter(t => t.type === "income")
+    .reduce((acc, t) => acc + t.amount, 0);
+
+  const expense = transactions
+    .filter(t => t.type === "expense")
+    .reduce((acc, t) => acc + t.amount, 0);
+
+  new Chart(document.getElementById("chart"), {
+    type: "doughnut",
+    data: {
+      labels: ["Income", "Expense"],
+      datasets: [{
+        data: [income, expense],
+        backgroundColor: ["green", "red"]
+      }]
+    }
+  });
+}
+
+updateUI();
